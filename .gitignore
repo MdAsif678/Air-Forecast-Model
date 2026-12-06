@@ -1,5 +1,7 @@
-# Datasets (download from Kaggle, see README)
+# CSV files, except the two datasets the scripts read (see README)
 *.csv
+!city_day.csv
+!station_day.csv
 
 # Saved models, created by aqi_main.py
 *.pkl

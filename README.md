@@ -34,9 +34,7 @@ All scores are on a 20% held-out test set (4,408 days).
 
 ## Dataset
 
-[Air Quality Data in India (2015–2020)](https://www.kaggle.com/datasets/rohanrao/air-quality-data-in-india) on Kaggle, compiled from CPCB data. The CSVs are not included in this repo.
-
-Download it and put `city_day.csv` and `station_day.csv` in the project folder.
+[Air Quality Data in India (2015–2020)](https://www.kaggle.com/datasets/rohanrao/air-quality-data-in-india) on Kaggle, compiled from CPCB data. `city_day.csv` and `station_day.csv` are included in the project folder, so the scripts run straight after cloning.
 
 ## How to run
 
