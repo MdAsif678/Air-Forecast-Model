@@ -1,4 +1,4 @@
-# CSV files, except the two datasets the scripts read (see README)
+# CSV files, except the datasets
 *.csv
 !city_day.csv
 !station_day.csv
@@ -14,3 +14,4 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
+!PRSA_Data_20130301-20170228/*.csv
