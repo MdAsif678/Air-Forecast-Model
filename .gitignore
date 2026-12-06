@@ -2,6 +2,7 @@
 *.csv
 !city_day.csv
 !station_day.csv
+!beijing_day.csv
 
 # Saved models, created by aqi_main.py
 *.pkl
