@@ -343,7 +343,8 @@ reg_comparison_list = []
 reg_comparison_list.append(["Baseline (tomorrow = today)",
                             round(mean_absolute_error(y_reg_test,X_test["AQI"]),2),
                             round(np.sqrt(mean_squared_error(y_reg_test,X_test["AQI"])),2),
-                            round(r2_score(y_reg_test,X_test["AQI"]),4)])
+                            round(r2_score(y_reg_test,X_test["AQI"]),4),
+                            round(np.sqrt(mean_squared_error(y_reg_train,X_train["AQI"])),2)])
 
 for name,model in all_reg_models.items():
     preds = model.predict(X_test_scaled)
@@ -351,12 +352,13 @@ for name,model in all_reg_models.items():
     mae = mean_absolute_error(y_reg_test,preds)
     rmse = np.sqrt(mean_squared_error(y_reg_test,preds))
     r2 = r2_score(y_reg_test,preds)
+    train_rmse = np.sqrt(mean_squared_error(y_reg_train,model.predict(X_train_scaled)))   # RMSE on the training data
 
-    reg_comparison_list.append([name,round(mae,2),round(rmse,2),round(r2,4)])
+    reg_comparison_list.append([name,round(mae,2),round(rmse,2),round(r2,4),round(train_rmse,2)])
 
 reg_comparison_df = pd.DataFrame(
     reg_comparison_list,
-    columns=["Regression Method","MAE","RMSE","R2"]
+    columns=["Regression Method","MAE","RMSE","R2","Train RMSE"]
 )
 
 print(reg_comparison_df.to_string(index=False))
@@ -564,6 +566,57 @@ for i in range(2):
 plt.xticks([0,1],["Healthy","Unhealthy"]); plt.yticks([0,1],["Healthy","Unhealthy"])
 plt.xlabel("Predicted"); plt.ylabel("Actual"); plt.title("Confusion matrix (final model)")
 plt.tight_layout(); plt.show()
+
+# ---------------- Regression graphs (tomorrow's AQI value) ----------------
+
+# Model vs RMSE (lower is better), best model at the top
+reg_sorted = reg_comparison_df.sort_values(by="RMSE", ascending=False)
+plt.figure(figsize=(8,4))
+plt.barh(reg_sorted["Regression Method"], reg_sorted["RMSE"])
+for i, v in enumerate(reg_sorted["RMSE"]):
+    plt.text(v + 0.5, i, f"{v:.2f}", va="center")
+plt.xlim(0, reg_sorted["RMSE"].max() + 8)
+plt.xlabel("Test RMSE (AQI points, lower is better)"); plt.title("Model vs RMSE")
+plt.tight_layout(); plt.show()
+
+# Training vs test RMSE (training error far below test error means overfitting)
+y_pos = np.arange(len(reg_sorted))
+plt.figure(figsize=(8,4.5))
+plt.barh(y_pos - 0.2, reg_sorted["Train RMSE"], height=0.4, label="Training RMSE")
+plt.barh(y_pos + 0.2, reg_sorted["RMSE"], height=0.4, label="Test RMSE")
+plt.yticks(y_pos, reg_sorted["Regression Method"])
+plt.xlabel("RMSE (AQI points)"); plt.title("Training vs Test RMSE")
+plt.legend(); plt.tight_layout(); plt.show()
+
+# Actual vs predicted AQI for the best regression model
+best_reg_model = all_reg_models[best_reg["Regression Method"]]
+best_reg_pred = best_reg_model.predict(X_test_scaled)
+plt.figure(figsize=(5,5))
+plt.scatter(y_reg_test, best_reg_pred, s=6, alpha=0.3)
+plt.plot([0,500],[0,500],"k--", label="Perfect prediction")
+plt.xlim(0,500); plt.ylim(0,500)
+plt.xlabel("Actual next-day AQI"); plt.ylabel("Predicted next-day AQI")
+plt.title(f"Actual vs Predicted ({best_reg['Regression Method']})")
+plt.legend(); plt.tight_layout(); plt.show()
+
+# Average error in each AQI category: best model vs the baseline (shorter bar = better)
+aqi_bins = [0, 50, 100, 200, 300, 400, 500]
+aqi_labels = ["Good\n0-50", "Satisfactory\n51-100", "Moderate\n101-200", "Poor\n201-300", "Very Poor\n301-400", "Severe\n401-500"]
+aqi_category = pd.cut(y_reg_test, bins=aqi_bins, labels=aqi_labels, include_lowest=True)
+base_mae_cat = (y_reg_test - X_test["AQI"]).abs().groupby(aqi_category).mean()
+best_mae_cat = (y_reg_test - best_reg_pred).abs().groupby(aqi_category).mean()
+x_pos = np.arange(len(aqi_labels))
+plt.figure(figsize=(9,4.5))
+plt.bar(x_pos - 0.2, base_mae_cat.values, width=0.4, label="Baseline (tomorrow = today)")
+plt.bar(x_pos + 0.2, best_mae_cat.values, width=0.4, label=best_reg["Regression Method"])
+plt.xticks(x_pos, aqi_labels)
+plt.xlabel("Actual next-day AQI category"); plt.ylabel("Average error (MAE, AQI points)")
+plt.title("Prediction error by AQI category")
+plt.legend(); plt.tight_layout(); plt.show()
+print("\nAverage error (MAE) by AQI category:")
+print(pd.DataFrame({"Baseline": base_mae_cat.round(2), best_reg["Regression Method"]: best_mae_cat.round(2),
+                    "Test days": aqi_category.value_counts().reindex(aqi_labels)})
+      .rename(index=lambda s: s.replace("\n"," ")).to_string())
 
 # ==============================================================================
 # ABLATION STUDY
