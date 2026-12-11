@@ -14,3 +14,18 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
+
+# Web UI, kept locally but not part of the project for now
+app.py
+server.py
+predictor_engine.py
+run_app.bat
+static/
+
+# Local helper scripts, not part of the project
+save_models.py
+predict_tomorrow.py
+validation_station.py
+
+# Raw hourly Beijing files (beijing_day.csv is made from them)
+PRSA_Data_20130301-20170228/
